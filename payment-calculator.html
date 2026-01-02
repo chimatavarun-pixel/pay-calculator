@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Day Pay Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      background: #fff;
+      width: 100%;
+      max-width: 950px;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+    }
+    h2 { text-align: center; margin-bottom: 16px; }
+    label { font-weight: bold; font-size: 14px; }
+    input {
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      width: 100%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    th, td {
+      padding: 8px;
+      text-align: center;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th { background: #f1f5f9; font-size: 14px; }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .add-btn { background: #16a34a; color: #fff; margin-top: 12px; }
+    .calc-btn { background: #2563eb; color: #fff; width: 100%; margin-top: 16px; font-size: 16px; }
+    .print-btn { background: #4b5563; color: #fff; width: 100%; margin-top: 10px; }
+    .remove-btn { background: #dc2626; color: #fff; }
+    .result { margin-top: 16px; font-size: 18px; font-weight: bold; text-align: center; }
+    .top-input { margin-bottom: 12px; }
+
+    @media print {
+      button { display: none; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Multi-Day Hourly Pay Calculator</h2>
+
+    <div class="top-input">
+      <label>Hourly Pay ($ / hour)</label>
+      <input type="number" id="rate" placeholder="Ex: 20" />
+    </div>
+
+    <table id="workTable">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Clock In</th>
+          <th>Clock Out</th>
+          <th>Worked Time (hrs:min)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="date" /></td>
+          <td><input type="time" /></td>
+          <td><input type="time" /></td>
+          <td class="hours">0:00</td>
+          <td><button class="remove-btn" onclick="removeRow(this)">X</button></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <button class="add-btn" onclick="addRow()">+ Add Day</button>
+    <button class="calc-btn" onclick="calculateTotal()">Calculate Total Pay</button>
+    <button class="print-btn" onclick="window.print()">Print</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    function addRow() {
+      const table = document.getElementById('workTable').querySelector('tbody');
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><input type="date" /></td>
+        <td><input type="time" /></td>
+        <td><input type="time" /></td>
+        <td class="hours">0:00</td>
+        <td><button class="remove-btn" onclick="removeRow(this)">X</button></td>
+      `;
+      table.appendChild(row);
+    }
+
+    function removeRow(btn) {
+      btn.closest('tr').remove();
+    }
+
+    function minutesToHHMM(totalMinutes) {
+      const hrs = Math.floor(totalMinutes / 60);
+      const mins = Math.round(totalMinutes % 60);
+      return `${hrs}:${mins.toString().padStart(2, '0')}`;
+    }
+
+    function calculateTotal() {
+      const rate = parseFloat(document.getElementById('rate').value) || 0;
+      let totalMinutes = 0;
+
+      const rows = document.querySelectorAll('#workTable tbody tr');
+      rows.forEach(row => {
+        const timeIn = row.children[1].querySelector('input').value;
+        const timeOut = row.children[2].querySelector('input').value;
+        const hoursCell = row.querySelector('.hours');
+
+        if (timeIn && timeOut) {
+          const inDate = new Date(`1970-01-01T${timeIn}`);
+          const outDate = new Date(`1970-01-01T${timeOut}`);
+
+          let diffMinutes = (outDate - inDate) / (1000 * 60);
+          if (diffMinutes < 0) diffMinutes += 1440; // overnight support
+
+          totalMinutes += diffMinutes;
+          hoursCell.innerText = minutesToHHMM(diffMinutes);
+        } else {
+          hoursCell.innerText = '0:00';
+        }
+      });
+
+      const totalHoursDecimal = totalMinutes / 60;
+      const totalPay = totalHoursDecimal * rate;
+
+      document.getElementById('result').innerText =
+        `Total Worked Time: ${minutesToHHMM(totalMinutes)} | Total Pay: $${totalPay.toFixed(2)}`;
+    }
+  </script>
+</body>
+</html>
